@@ -38,25 +38,14 @@ impl App {
             esc(pr_common::VERSION),
         );
         body.push_str(&card("tools", "Runs playbooks with"));
-        let collections = if tools.collections.is_empty() {
-            "none found".to_owned()
-        } else {
-            tools
-                .collections
-                .iter()
-                .map(|(n, v)| format!("{} {}", esc(n), esc(v)))
-                .collect::<Vec<_>>()
-                .join("<br>")
-        };
         let _ = writeln!(
             body,
             "<dl class=\"details-list\"><dt>ansible-core</dt><dd>{}</dd><dt>Python</dt><dd>{}</dd>\
-             <dt>Collections</dt><dd>{}</dd><dt>Git</dt><dd>{}</dd><dt>OpenSSH</dt><dd>{}</dd></dl>\n\
-             <p class=\"field-help\">Collections are built into the image and never downloaded; a repository's \
-             collections/requirements.yml is checked against them before each run.</p>\n</section>",
+             <dt>Collections</dt><dd>None (ansible.builtin only)</dd><dt>Git</dt><dd>{}</dd><dt>OpenSSH</dt><dd>{}</dd></dl>\n\
+             <p class=\"field-help\">This image ships only ansible-core (no external Ansible collections) \
+             and never contacts Ansible Galaxy.</p>\n</section>",
             esc(or_unknown(&tools.ansible_core)),
             esc(or_unknown(&tools.python)),
-            collections,
             esc(or_unknown(&tools.git)),
             esc(or_unknown(&tools.openssh)),
         );

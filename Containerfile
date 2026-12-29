@@ -10,7 +10,8 @@
 # The binary is fully static (musl, static-pie, libcrypto linked in), so the
 # runtime stage carries no OpenSSL package for it. What the runtime does carry
 # is what a run executes: git, the OpenSSH client and agent, Python with a
-# hash-pinned ansible-core, the pinned collections, and tzdata.
+# hash-pinned ansible-core (ansible.builtin only, no external collections),
+# and tzdata.
 #
 # Run it read-only, as the non-root user it declares, with the master key as
 # a Podman secret and a tmpfs work directory; see docs/DEPLOYMENT.md.
@@ -60,12 +61,10 @@ RUN apk upgrade --no-cache \
     && apk add --no-cache ca-certificates git openssh-client python3 tzdata \
     && apk add --no-cache --virtual .pip py3-pip
 
-COPY runtime/requirements.txt runtime/collections.yml /tmp/runtime/
+COPY runtime/requirements.txt /tmp/runtime/
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir --no-deps --require-hashes \
         --only-binary=:all: -r /tmp/runtime/requirements.txt \
-    && /opt/venv/bin/ansible-galaxy collection install \
-        -r /tmp/runtime/collections.yml -p /usr/share/ansible/collections \
     && /opt/venv/bin/python -m pip uninstall -y -q pip \
     && apk del .pip \
     && rm -rf /tmp/runtime /root/.ansible /root/.cache
