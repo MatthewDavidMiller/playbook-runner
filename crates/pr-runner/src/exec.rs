@@ -46,7 +46,6 @@ const MAX_VAULT_SECRETS: usize = 16;
 const TERM_GRACE: Duration = Duration::from_secs(10);
 const POLL: Duration = Duration::from_millis(200);
 const GIT_TIMEOUT: Duration = Duration::from_mins(5);
-const COLLECTION_CHECK_TIMEOUT: Duration = Duration::from_mins(2);
 /// Where a repository declares the collections its playbooks need.
 const COLLECTION_REQUIREMENTS: [&str; 2] =
     ["collections/requirements.yml", "collections/requirements.yaml"];
@@ -556,21 +555,17 @@ fn execute_inner(
     Ok(())
 }
 
-/// Fails the run when the image's built-in collections do not satisfy the
-/// repository's `collections/requirements.yml`. The resolution is
-/// `--offline`, so it only compares; it never reaches Galaxy and installs
-/// nothing. It runs in the clone so the repository's ansible.cfg
-/// `collections_path` applies, exactly as it will for the playbook, but with
-/// `-p` aimed at the run's scratch space: ansible-galaxy creates its output
-/// directory even when there is nothing to install, and that must not be
-/// inside the clone, where it could shadow a configured path.
+/// Rejects repositories that declare external Ansible collections via
+/// `collections/requirements.yml` or `collections/requirements.yaml`.
+/// This runner image ships only `ansible-core` (`ansible.builtin`) and
+/// never installs or invokes external collections.
 fn check_collections(
-    cfg: &ExecConfig,
+    _cfg: &ExecConfig,
     dir: &Path,
     log: &LogSink,
-    redactor: &Redactor,
-    cancel: &AtomicBool,
-    outcome: &mut Outcome,
+    _redactor: &Redactor,
+    _cancel: &AtomicBool,
+    _outcome: &mut Outcome,
 ) -> Result<()> {
     let repo = dir.join("repo");
     let Some(requirements) = COLLECTION_REQUIREMENTS
@@ -579,25 +574,13 @@ fn check_collections(
     else {
         return Ok(());
     };
-    log_line(log, &format!("checking the built-in collections against {requirements} (offline)"));
-    let mut cmd = base_command("ansible-galaxy", cfg, &dir.join("home"));
-    cmd.args(["collection", "install", "--offline", "-r", requirements, "-p"])
-        .arg(dir.join("galaxy-check"))
-        .current_dir(&repo)
-        .env("ANSIBLE_NOCOLOR", "1")
-        .env("ANSIBLE_LOCAL_TEMP", dir.join("tmp"));
-    let status = run_helper(cmd, log, redactor, COLLECTION_CHECK_TIMEOUT, cancel)?;
-    if cancel.load(Ordering::Acquire) {
-        outcome.cancelled = true;
-        return Err(Error::new("cancelled during the collection check"));
-    }
-    if !status.success() {
-        return Err(Error::new(format!(
-            "the collections built into this playbook-runner image do not satisfy {requirements}; \
-             update runtime/collections.yml in playbook-runner and release a new image"
-        )));
-    }
-    Ok(())
+    log_line(
+        log,
+        &format!("rejected {requirements}: this playbook-runner image ships only ansible.builtin"),
+    );
+    Err(Error::new(format!(
+        "repository declares external collections in {requirements}, which this playbook-runner image does not support (ansible.builtin only)"
+    )))
 }
 
 /// Checks that ansible can read an inventory, with nothing decrypted:

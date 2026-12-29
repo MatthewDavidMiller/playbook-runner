@@ -17,7 +17,7 @@ result and log.
 It is first-party Rust with no third-party crates. OpenSSL's libcrypto, bound
 by hand in `crates/pr-sys`, is the only third-party library linked. The image
 is built on the official Alpine Linux image, with ansible-core and its
-collections baked in, so a run never downloads anything.
+collections baked in — only `ansible-core` (`ansible.builtin`) — so neither builds nor runs contact Ansible Galaxy.
 
 ## Documentation
 

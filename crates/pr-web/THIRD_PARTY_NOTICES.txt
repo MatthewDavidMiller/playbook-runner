@@ -41,11 +41,6 @@ ansible-core
     License: GNU General Public License v3.0 or later
     https://github.com/ansible/ansible
 
-Ansible collections ansible.posix and community.general
-    License: GNU General Public License v3.0 or later
-    https://github.com/ansible-collections/ansible.posix
-    https://github.com/ansible-collections/community.general
-
 ansible-core's Python dependencies
     Jinja2         BSD-3-Clause                  https://github.com/pallets/jinja
     MarkupSafe     BSD-3-Clause                  https://github.com/pallets/markupsafe
